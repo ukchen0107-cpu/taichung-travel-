@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的自由行程規劃器</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; margin-bottom: 20px; }
+        
+        /* 輸入表單 */
+        .input-group { display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
+        .input-group input, .input-group select { padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        .input-group input[type="text"] { flex: 2; min-width: 150px; }
+        .input-group input[type="time"] { flex: 1; min-width: 100px; }
+        .input-group button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .input-group button:hover { background: #0056b3; }
+
+        /* 行程清單與拖拉功能 */
+        .schedule-list { list-style: none; padding: 0; margin: 0; }
+        .schedule-item { display: flex; align-items: center; justify-content: space-between; background: #fafafa; border: 1px solid #e0e0e0; margin-bottom: 10px; padding: 12px 15px; border-radius: 8px; cursor: grab; transition: background 0.2s; }
+        .schedule-item:active { cursor: grabbing; }
+        .schedule-item.dragging { opacity: 0.5; background: #e9ecef; }
+        
+        .item-info { display: flex; align-items: center; gap: 15px; }
+        .time-badge { background: #eef5ff; color: #007bff; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 13px; }
+        .place-name { font-weight: 600; color: #333; }
+        .notes { font-size: 12px; color: #666; margin-left: 5px; }
+
+        .delete-btn { background: #ff4d4d; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .delete-btn:hover { background: #cc0000; }
+        
+        .empty-tip { text-align: center; color: #888; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🗓️ 我的自由行程規劃器</h1>
+    
+    <!-- 新增地點區域 -->
+    <div class="input-group">
+        <input type="time" id="spotTime" value="10:00">
+        <input type="text" id="spotName" placeholder="景點或餐廳名稱（例如：台中科博館）">
+        <input type="text" id="spotNote" placeholder="備註（例如：門票100元）">
+        <button onclick="addSpot()">新增景點</button>
+    </div>
+
+    <!-- 行程列表 -->
+    <ul class="schedule-list" id="scheduleList">
+        <div class="empty-tip" id="emptyTip">目前還沒有行程，請新增景點！</div>
+    </ul>
+</div>
+
+<script>
+    const scheduleList = document.getElementById('scheduleList');
+    const emptyTip = document.getElementById('emptyTip');
+
+    // 新增景點
+    function addSpot() {
+        const time = document.getElementById('spotTime').value;
+        const name = document.getElementById('spotName').value.trim();
+        const note = document.getElementById('spotNote').value.trim();
+
+        if (!name) {
+            alert('請輸入景點名稱！');
+            return;
+        }
+
+        if (emptyTip) emptyTip.style.display = 'none';
+
+        const li = document.createElement('li');
+        li.className = 'schedule-item';
+        li.draggable = true;
+
+        li.innerHTML = `
+            <div class="item-info">
+                <span class="time-badge">${time}</span>
+                <span class="place-name">${name}</span>
+                ${note ? `<span class="notes">(${note})</span>` : ''}
+            </div>
+            <button class="delete-btn" onclick="deleteSpot(this)">刪除</button>
+        `;
+
+        addDragEvents(li);
+        scheduleList.appendChild(li);
+
+        // 清空輸入框
+        document.getElementById('spotName').value = '';
+        document.getElementById('spotNote').value = '';
+    }
+
+    // 刪除景點
+    function deleteSpot(btn) {
+        btn.closest('.schedule-item').remove();
+        if (scheduleList.children.length === 1 && emptyTip) {
+            emptyTip.style.display = 'block';
+        }
+    }
+
+    // 拖拉排序功能 (HTML5 Drag and Drop API)
+    function addDragEvents(item) {
+        item.addEventListener('dragstart', () => {
+            item.classList.add('dragging');
+        });
+
+        item.addEventListener('dragend', () => {
+            item.classList.remove('dragging');
+        });
+    }
+
+    scheduleList.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const draggingItem = document.querySelector('.dragging');
+        const siblings = [...scheduleList.querySelectorAll('.schedule-item:not(.dragging)')];
+        
+        const nextSibling = siblings.find(sibling => {
+            return e.clientY <= sibling.offsetTop + sibling.offsetHeight / 2;
+        });
+
+        scheduleList.insertBefore(draggingItem, nextSibling);
+    });
+</script>
+
+</body>
+</html>
